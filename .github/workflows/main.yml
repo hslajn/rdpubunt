@@ -1,0 +1,33 @@
+name: Avica Ubuntu Desktop (Safe)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+      - name: Install desktop + RDP
+        run: |
+          sudo apt update
+          sudo apt install -y xfce4 xfce4-goodies xrdp curl
+          sudo systemctl enable xrdp
+          sudo systemctl start xrdp
+          echo xfce4-session > ~/.xsession
+
+      - name: Install Tailscale
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sh
+          sudo tailscale up --authkey ${{ secrets.TS_AUTHKEY }} --hostname Avica-Ubuntu
+
+      - name: Create user
+        run: |
+          sudo useradd -m avica
+          echo "avica:${{ secrets.RUNNER_RDP_PASSWORD }}" | sudo chpasswd
+          sudo adduser avica sudo
+
+      - name: Keep alive
+        run: |
+          sleep 7200
